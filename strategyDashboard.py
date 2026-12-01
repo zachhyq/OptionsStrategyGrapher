@@ -6,45 +6,7 @@ import numpy as np
 from dash import Dash, dcc, html, Input, Output, State, ALL, callback_context
 import plotly.graph_objs as go
 
-# ============================================================
-# 1. Option Classes
-# ============================================================
-
-class OptionContract:
-    def __init__(self, option_type, position, strike, premium, quantity=1, rate=0.0, maturity=1.0):
-        self.option_type = option_type
-        self.position = position
-        self.strike = strike
-        self.premium = premium
-        self.quantity = quantity
-        self.rate = rate
-        self.maturity = maturity
-
-    def payoff(self, S):
-        if self.option_type == 'call':
-            intrinsic = np.maximum(S - self.strike, 0)
-        elif self.option_type == 'put':
-            intrinsic = np.maximum(self.strike - S, 0)
-        else:  # underlying
-            intrinsic = S - self.strike
-
-        intrinsic = intrinsic - self.premium
-
-        if self.position == 'short':
-            intrinsic *= -1
-
-        intrinsic *= self.quantity
-        return intrinsic
-
-class OptionStrategy:
-    def __init__(self, contracts):
-        self.contracts = contracts
-
-    def total_payoff(self, S):
-        total = np.zeros_like(S, dtype=float)
-        for c in self.contracts:
-            total += c.payoff(S)
-        return total
+from options import OptionContract, OptionStrategy
 
 # ============================================================
 # 2. Plotly Graph

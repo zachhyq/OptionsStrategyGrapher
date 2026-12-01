@@ -1,0 +1,12 @@
+[project]
+name = "optionsstrategygrapher"
+version = "0.1.0"
+description = "Interactive options strategy payoff visualizer built with Dash, Plotly, and Matplotlib."
+readme = "readme.md"
+requires-python = ">=3.12"
+dependencies = [
+    "dash~=3.3.0",
+    "matplotlib>=3.9.0",
+    "numpy~=2.3.5",
+    "plotly~=6.5.0",
+]
