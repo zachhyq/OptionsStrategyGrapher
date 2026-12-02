@@ -10,3 +10,9 @@ dependencies = [
     "numpy~=2.3.5",
     "plotly~=6.5.0",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
