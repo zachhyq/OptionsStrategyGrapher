@@ -1,48 +1,48 @@
-from dash import Dash, dcc, html, page_container, page_registry
+from dash import ALL, Dash, Input, Output, State, dcc, html, page_container, page_registry
 
-external_stylesheets = [
-    "https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"
-]
-
-app = Dash(__name__, use_pages=True, external_stylesheets=external_stylesheets)
-app.title = "Options Strategy Dashboard"
+app = Dash(__name__, use_pages=True)
+app.title = "Options Strategy Grapher"
 
 app.layout = html.Div(
-    className="bg-gray-50 min-h-screen",
     children=[
+        dcc.Location(id="url"),
         dcc.Store(id="strategy-store", storage_type="session"),
-        html.Nav(
-            className="bg-white shadow-sm border-b border-gray-200",
+        html.Header(
+            className="header",
             children=[
-                html.Div(
-                    className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between",
+                html.Div("Options Strategy Grapher", className="brand"),
+                html.Nav(
+                    className="nav",
                     children=[
-                        html.Span(
-                            "Options Strategy Grapher",
-                            className="text-xl font-bold text-gray-800",
-                        ),
-                        html.Div(
-                            className="flex space-x-6",
-                            children=[
-                                dcc.Link(
-                                    page["name"],
-                                    href=page["relative_path"],
-                                    className="text-sm font-medium text-gray-600 hover:text-green-600 transition duration-150",
-                                )
-                                for page in page_registry.values()
-                            ],
-                        ),
+                        dcc.Link(
+                            page["name"],
+                            href=page["relative_path"],
+                            id={"type": "nav-link", "path": page["relative_path"]},
+                        )
+                        for page in page_registry.values()
                     ],
-                )
+                ),
             ],
         ),
-        html.Div(
-            className="p-8",
-            style={"maxWidth": "1200px", "margin": "0 auto"},
-            children=[page_container],
-        ),
+        page_container,
     ],
 )
 
+# Mark the current page in the navigation.
+app.clientside_callback(
+    """
+    function(pathname, ids) {
+        setTimeout(() => document.querySelectorAll(".nav a").forEach((a) => {
+            if (a.getAttribute("href") === pathname) a.setAttribute("aria-current", "page");
+            else a.removeAttribute("aria-current");
+        }), 0);
+        return window.dash_clientside.no_update;
+    }
+    """,
+    Output("url", "hash"),
+    Input("url", "pathname"),
+    State({"type": "nav-link", "path": ALL}, "id"),
+)
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()  # set DASH_DEBUG=true for debug mode and hot reload

@@ -101,3 +101,39 @@ def test_edge_cases_and_validation():
 
     with pytest.raises(ValueError):
         black_scholes_price(100.0, 100.0, 1.0, 0.05, 0.20, "straddle")
+
+
+@pytest.mark.parametrize("option_type", ["call", "put"])
+@pytest.mark.parametrize("S", [80.0, 98.0, 130.0])
+def test_zero_vol_greeks_match_finite_differences(option_type, S):
+    K, T, r, q = 100.0, 1.0, 0.05, 0.01
+    greeks = black_scholes_greeks(S, K, T, r, 0.0, option_type, q)
+    price = lambda s=S, t=T, rate=r: black_scholes_price(s, K, t, rate, 0.0, option_type, q)
+    h = 1e-6
+    assert greeks["delta"] == pytest.approx((price(s=S + h) - price(s=S - h)) / (2 * h), abs=1e-6)
+    assert greeks["theta"] == pytest.approx(-(price(t=T + h) - price(t=T - h)) / (2 * h), abs=1e-6)
+    assert greeks["rho"] == pytest.approx((price(rate=r + h) - price(rate=r - h)) / (2 * h), abs=1e-6)
+
+
+@pytest.mark.parametrize("option_type", ["call", "put"])
+def test_dividend_yield_greeks_match_finite_differences(option_type):
+    base = dict(S=105.0, K=100.0, T=0.75, r=0.04, sigma=0.25)
+    q, h = 0.03, 1e-5
+    greeks = black_scholes_greeks(**base, option_type=option_type, q=q)
+
+    def slope(name):
+        up = black_scholes_price(**{**base, name: base[name] + h}, option_type=option_type, q=q)
+        down = black_scholes_price(**{**base, name: base[name] - h}, option_type=option_type, q=q)
+        return (up - down) / (2 * h)
+
+    assert greeks["delta"] == pytest.approx(slope("S"), rel=1e-5)
+    assert greeks["theta"] == pytest.approx(-slope("T"), rel=1e-5)
+    assert greeks["vega"] == pytest.approx(slope("sigma"), rel=1e-5)
+    assert greeks["rho"] == pytest.approx(slope("r"), rel=1e-5)
+
+
+def test_put_call_parity_with_dividend_yield():
+    S, K, T, r, sigma, q = 100.0, 95.0, 1.5, 0.05, 0.25, 0.02
+    call = black_scholes_price(S, K, T, r, sigma, "call", q)
+    put = black_scholes_price(S, K, T, r, sigma, "put", q)
+    assert call - put == pytest.approx(S * math.exp(-q * T) - K * math.exp(-r * T), abs=1e-9)
